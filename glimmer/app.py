@@ -75,7 +75,16 @@ class Launcher(Gtk.Window):
     def restyle(self):
         self.accent = style.accent()
         bg = self.cfg["background"]
-        self.dark = style.is_dark() if bg == "system" else (bg == "dark")
+        self.bg_rgb = (1, 1, 1)
+        if bg == "custom":
+            try:
+                h = self.cfg["bg_color"].lstrip("#"); self.bg_rgb = tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+            except ValueError:
+                pass
+            self.dark = (0.299 * self.bg_rgb[0] + 0.587 * self.bg_rgb[1] + 0.114 * self.bg_rgb[2]) < 0.5
+        else:
+            self.dark = style.is_dark() if bg == "system" else (bg == "dark")
+            self.bg_rgb = (0.14, 0.14, 0.15) if self.dark else (1, 1, 1)
         self.border = None
         if self.cfg["border"] != "none" and self.cfg["border_opacity"] > 0:
             self.border = (self.accent if self.cfg["border"] == "accent" else self.cfg["border_color"], self.cfg["border_opacity"] / 100.0)
@@ -90,7 +99,7 @@ class Launcher(Gtk.Window):
         self.cfg = config.load(); self.restyle()
         self.files.exclude = {"." + e.lower().lstrip(".") for e in self.cfg["exclude_ext"].replace(",", " ").split() if e}
         if self.get_visible():
-            self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._frame_extents(); self._reposition()
+            self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._frame_extents(); self._reposition(True)
             self._search() if self.entry.get_text() else self._update([])
             self.queue_draw()
         return False
@@ -107,12 +116,16 @@ class Launcher(Gtk.Window):
         except Exception:
             pass
 
-    def _reposition(self):
+    def _reposition(self, fresh=False):
+        """The window keeps its top-left corner while the list grows or shrinks (only a new opening picks a place)."""
+        if not fresh and getattr(self, "_pos", None):
+            self.move(*self._pos); return
         disp = Gdk.Display.get_default()
         seat = disp.get_default_seat(); _, x, y = seat.get_pointer().get_position()
         mon = disp.get_monitor_at_point(x, y).get_workarea()
         w = self.cfg["width"] + 2 * self.PAD
-        self.move(mon.x + (mon.width - w) // 2, mon.y + int(mon.height * 0.16) - self.PAD)
+        self._pos = (mon.x + (mon.width - w) // 2, mon.y + int(mon.height * 0.16) - self.PAD)
+        self.move(*self._pos)
 
     def preview(self):
         """Opened by MacMint Settings while you change a setting: stays up for a few seconds so you can watch it."""
@@ -132,10 +145,7 @@ class Launcher(Gtk.Window):
                 style.squircle(cr, x - i, y - i + off * 2, gw + i * 2, gh + i * 2, r + i)
                 cr.set_source_rgba(0, 0, 0, op * 0.5 * (1 - i / (n + 1)) ** 2 / max(1, n * 0.35)); cr.fill()
         style.squircle(cr, x, y, gw, gh, r)
-        if self.dark:
-            cr.set_source_rgba(0.14, 0.14, 0.15, 0.88 if self.composited else 1)
-        else:
-            cr.set_source_rgba(1, 1, 1, 0.97 if self.composited else 1)
+        cr.set_source_rgba(*self.bg_rgb, self.cfg["bg_opacity"] / 100.0 if self.composited else 1)
         cr.fill_preserve()
         if self.border:
             col, op = self.border
@@ -157,7 +167,7 @@ class Launcher(Gtk.Window):
         if self.cfg["files"]:
             self.files.ensure()
         self.show_all(); self._update([]) if not text else self._search()
-        self._frame_extents(); self._reposition()
+        self._frame_extents(); self._reposition(True)
         self._shown_at = GLib.get_monotonic_time()
         self.present_with_time(Gdk.CURRENT_TIME)
         self.entry.grab_focus(); self.entry.select_region(0, -1)
@@ -229,7 +239,7 @@ class Launcher(Gtk.Window):
         self.list.show_all()
         if has:
             self.list.select_row(self.list.get_row_at_index(0))
-        self.resize(self.cfg["width"] + 2 * self.PAD, 1)
+        self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._reposition()
 
     def _move(self, d):
         rows = self.list.get_children()
