@@ -14,7 +14,7 @@ AUTOSTART = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~
 
 
 class Launcher(Gtk.Window):
-    PAD = 26   # room around the glass for the shadow
+    PAD = 26   # room around the glass for the shadow (recomputed from the shadow setting)
 
     def __init__(self, app):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
@@ -34,9 +34,9 @@ class Launcher(Gtk.Window):
         Gtk.StyleContext.add_provider_for_screen(self.get_screen(), self.prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
 
         self.usage, self.apps, self.files = src.Usage(), src.Apps(), src.Files()
-        self.results = []
+        self.results = []; self.shadow = None
 
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=self.PAD)
+        outer = self.outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=self.PAD)
         top = Gtk.Box(spacing=10, margin_start=18, margin_end=18, margin_top=8)
         self.glass = Gtk.Image.new_from_icon_name("system-search-symbolic", Gtk.IconSize.LARGE_TOOLBAR)
         self.glass.set_pixel_size(26); self.glass.set_opacity(0.55)
@@ -66,16 +66,23 @@ class Launcher(Gtk.Window):
     # ---- look
     def restyle(self):
         self.dark = style.is_dark(); self.accent = style.accent()
+        self.shadow = style.shadow(self.cfg)
+        self.PAD = 16 + (self.shadow[0] * 2 + self.shadow[1] * 2 if self.shadow else 0)
+        self.outer.set_margin_top(self.PAD); self.outer.set_margin_bottom(self.PAD)
+        self.outer.set_margin_start(self.PAD); self.outer.set_margin_end(self.PAD)
+        self.set_size_request(self.cfg["width"] + 2 * self.PAD, -1)
         self.prov.load_from_data(style.css(self.dark, self.accent).encode())
 
     def _draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         wd, ht, p = self.get_allocated_width(), self.get_allocated_height(), self.PAD
         x, y, gw, gh, r = p, p, wd - 2 * p, ht - 2 * p, 22
-        if self.composited:
-            for i in range(10, 0, -1):   # soft shadow
-                style.squircle(cr, x - i * 1.2, y - i * 1.2 + 6, gw + i * 2.4, gh + i * 2.4, r + i)
-                cr.set_source_rgba(0, 0, 0, 0.018 * (11 - i)); cr.fill()
+        if self.composited and self.shadow:
+            size, off, op = self.shadow
+            n = max(1, size * 2)
+            for i in range(n, 0, -1):   # soft shadow, same size/offset/strength as the window shadow in MacMint
+                style.squircle(cr, x - i, y - i + off * 2, gw + i * 2, gh + i * 2, r + i)
+                cr.set_source_rgba(0, 0, 0, op * 0.5 * (1 - i / (n + 1)) ** 2 / max(1, n * 0.35)); cr.fill()
         style.squircle(cr, x, y, gw, gh, r)
         if self.dark:
             cr.set_source_rgba(0.14, 0.14, 0.15, 0.88 if self.composited else 1)
@@ -90,6 +97,7 @@ class Launcher(Gtk.Window):
     # ---- show / hide
     def present_at(self, text=""):
         self.cfg = config.load(); self.restyle()
+        self.files.exclude = {"." + e.lower().lstrip(".") for e in self.cfg["exclude_ext"].replace(",", " ").split() if e}
         self.entry.set_text(text)
         if self.cfg["files"]:
             self.files.ensure()

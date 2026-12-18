@@ -25,7 +25,7 @@ glimmer --unbind
 glimmer --autostart | --no-autostart
 glimmer --query "text"   # open with text typed in
 ```
-Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`).
+Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `shadow` = `macmint`|`custom`|`off` with `shadow_size`/`shadow_offset`/`shadow_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow); the shadow follows MacMint's window shadow by default.
 Everything stays on your machine; the only network use is the web search you choose to run.
 
 MIT licence.

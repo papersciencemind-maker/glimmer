@@ -175,6 +175,7 @@ def windows(q):
 # ------------------------------------------------------------------ files
 class Files:
     SKIP = {"node_modules", "__pycache__", "venv", ".venv", "site-packages"}
+    exclude = set()
 
     def __init__(self):
         self.items, self.built, self.busy = [], 0, False
@@ -205,7 +206,7 @@ class Files:
         self.ensure()
         res = []
         for n, low, path in self.items:
-            if q in low:
+            if q in low and os.path.splitext(low)[1] not in self.exclude:
                 s = 40 if low.startswith(q) else 30
                 res.append((s - len(low) * 0.05, n, path))
         res.sort(key=lambda r: -r[0])
