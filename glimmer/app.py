@@ -73,7 +73,12 @@ class Launcher(Gtk.Window):
 
     # ---- look
     def restyle(self):
-        self.dark = style.is_dark(); self.accent = style.accent()
+        self.accent = style.accent()
+        bg = self.cfg["background"]
+        self.dark = style.is_dark() if bg == "system" else (bg == "dark")
+        self.border = None
+        if self.cfg["border"] != "none" and self.cfg["border_opacity"] > 0:
+            self.border = (self.accent if self.cfg["border"] == "accent" else self.cfg["border_color"], self.cfg["border_opacity"] / 100.0)
         self.shadow = style.shadow(self.cfg)
         self.PAD = 16 + (self.shadow[0] * 2 + self.shadow[1] * 2 if self.shadow else 0)
         self.outer.set_margin_top(self.PAD); self.outer.set_margin_bottom(self.PAD)
@@ -85,10 +90,22 @@ class Launcher(Gtk.Window):
         self.cfg = config.load(); self.restyle()
         self.files.exclude = {"." + e.lower().lstrip(".") for e in self.cfg["exclude_ext"].replace(",", " ").split() if e}
         if self.get_visible():
-            self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._reposition()
+            self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._frame_extents(); self._reposition()
             self._search() if self.entry.get_text() else self._update([])
             self.queue_draw()
         return False
+
+    def _frame_extents(self):
+        """Tell the window manager the transparent margin is ours, so it draws no shadow of its own around the window."""
+        gw = self.get_window()
+        if gw is None:
+            return
+        try:
+            p = self.PAD
+            Gdk.property_change(gw, Gdk.Atom.intern("_GTK_FRAME_EXTENTS", False), Gdk.Atom.intern("CARDINAL", False),
+                                32, Gdk.PropMode.REPLACE, [p, p, p, p], 4)
+        except Exception:
+            pass
 
     def _reposition(self):
         disp = Gdk.Display.get_default()
@@ -118,11 +135,18 @@ class Launcher(Gtk.Window):
         if self.dark:
             cr.set_source_rgba(0.14, 0.14, 0.15, 0.88 if self.composited else 1)
         else:
-            cr.set_source_rgba(0.97, 0.97, 0.98, 0.90 if self.composited else 1)
+            cr.set_source_rgba(1, 1, 1, 0.97 if self.composited else 1)
         cr.fill_preserve()
-        cr.set_line_width(1)
-        cr.set_source_rgba(1, 1, 1, 0.16) if self.dark else cr.set_source_rgba(0, 0, 0, 0.14)
-        cr.stroke()
+        if self.border:
+            col, op = self.border
+            h = col.lstrip("#"); cr.set_line_width(1.5)
+            try:
+                cr.set_source_rgba(int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, op)
+            except ValueError:
+                cr.set_source_rgba(0, 0, 0, op)
+            cr.stroke()
+        else:
+            cr.new_path()
         return False
 
     # ---- show / hide
@@ -133,7 +157,7 @@ class Launcher(Gtk.Window):
         if self.cfg["files"]:
             self.files.ensure()
         self.show_all(); self._update([]) if not text else self._search()
-        self._reposition()
+        self._frame_extents(); self._reposition()
         self._shown_at = GLib.get_monotonic_time()
         self.present_with_time(Gdk.CURRENT_TIME)
         self.entry.grab_focus(); self.entry.select_region(0, -1)

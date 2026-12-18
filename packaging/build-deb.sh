@@ -47,6 +47,13 @@ Description: Spotlight-style launcher for Linux Mint Cinnamon
  Type to open apps, switch windows, find files, do quick maths, run system actions
  or search the web. Squircle glass look that follows dark/light and your accent colour.
 TXT
+cat > "$ROOT/DEBIAN/postinst" <<'TXT'
+#!/bin/sh
+# an upgrade must not leave the old version running in the background; it starts again on the next use
+pkill -f '/usr/bin/glimmer' 2>/dev/null || true
+exit 0
+TXT
+chmod 755 "$ROOT/DEBIAN/postinst"
 mkdir -p "$SRC/dist"
 dpkg-deb --root-owner-group --build "$ROOT" "$SRC/dist/glimmer_${VERSION}_all.deb" >/dev/null
 echo "built $SRC/dist/glimmer_${VERSION}_all.deb"
