@@ -56,8 +56,10 @@ def shadow(cfg):
         return None
     size, off, op = cfg["shadow_size"], cfg["shadow_offset"], cfg["shadow_opacity"]
     if mode == "macmint":
-        try:
-            sh = json.load(open(os.path.expanduser("~/.config/macmint/config.json"))).get("shadow") or {}
+        try:   # while MacMint Settings previews a shadow, that wins
+            live = os.path.expanduser("~/.config/macmint/shadow-live.json")
+            sh = json.load(open(live if os.path.exists(live) else os.path.expanduser("~/.config/macmint/config.json")))
+            sh = sh if os.path.exists(live) else (sh.get("shadow") or {})
             if sh.get("enabled", True) is False:
                 return None
             size, off, op = sh.get("size", size), sh.get("offset", off), sh.get("opacity", op)

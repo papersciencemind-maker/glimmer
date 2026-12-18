@@ -61,7 +61,15 @@ class Launcher(Gtk.Window):
         self.list.connect("row-activated", lambda lb, r: self._activate(r))
         self.connect("draw", self._draw)
         self.connect("focus-out-event", self._focus_out)
-        self._timer = None; self._shown_at = 0
+        self._timer = None; self._shown_at = 0; self._sticky = 0
+        # live settings: follow the config files while the window is open (MacMint Settings previews through this)
+        self._mons = []
+        for path in (config.PATH, os.path.expanduser("~/.config/macmint/shadow-live.json"), os.path.expanduser("~/.config/macmint/config.json")):
+            try:
+                m = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
+                m.connect("changed", lambda *_: GLib.idle_add(self._live_reload)); self._mons.append(m)
+            except GLib.Error:
+                pass
 
     # ---- look
     def restyle(self):
@@ -72,6 +80,29 @@ class Launcher(Gtk.Window):
         self.outer.set_margin_start(self.PAD); self.outer.set_margin_end(self.PAD)
         self.set_size_request(self.cfg["width"] + 2 * self.PAD, -1)
         self.prov.load_from_data(style.css(self.dark, self.accent).encode())
+
+    def _live_reload(self):
+        self.cfg = config.load(); self.restyle()
+        self.files.exclude = {"." + e.lower().lstrip(".") for e in self.cfg["exclude_ext"].replace(",", " ").split() if e}
+        if self.get_visible():
+            self.resize(self.cfg["width"] + 2 * self.PAD, 1); self._reposition()
+            self._search() if self.entry.get_text() else self._update([])
+            self.queue_draw()
+        return False
+
+    def _reposition(self):
+        disp = Gdk.Display.get_default()
+        seat = disp.get_default_seat(); _, x, y = seat.get_pointer().get_position()
+        mon = disp.get_monitor_at_point(x, y).get_workarea()
+        w = self.cfg["width"] + 2 * self.PAD
+        self.move(mon.x + (mon.width - w) // 2, mon.y + int(mon.height * 0.16) - self.PAD)
+
+    def preview(self):
+        """Opened by MacMint Settings while you change a setting: stays up for a few seconds so you can watch it."""
+        self._sticky = GLib.get_monotonic_time() + 8_000_000
+        if not self.get_visible():
+            self.present_at("fi")
+        GLib.timeout_add(8200, lambda: (self.hide() if self._sticky and GLib.get_monotonic_time() >= self._sticky else None, False)[1])
 
     def _draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
@@ -102,11 +133,7 @@ class Launcher(Gtk.Window):
         if self.cfg["files"]:
             self.files.ensure()
         self.show_all(); self._update([]) if not text else self._search()
-        disp = Gdk.Display.get_default()
-        seat = disp.get_default_seat(); _, x, y = seat.get_pointer().get_position()
-        mon = disp.get_monitor_at_point(x, y).get_workarea()
-        w = self.cfg["width"] + 2 * self.PAD
-        self.move(mon.x + (mon.width - w) // 2, mon.y + int(mon.height * 0.16) - self.PAD)
+        self._reposition()
         self._shown_at = GLib.get_monotonic_time()
         self.present_with_time(Gdk.CURRENT_TIME)
         self.entry.grab_focus(); self.entry.select_region(0, -1)
@@ -115,6 +142,8 @@ class Launcher(Gtk.Window):
         self.hide()
 
     def _focus_out(self, *_):
+        if self._sticky and GLib.get_monotonic_time() < self._sticky:
+            return False
         if GLib.get_monotonic_time() - self._shown_at > 300000:
             GLib.timeout_add(80, lambda: (self.hide() if not self.is_active() else None, False)[1])
         return False
@@ -227,7 +256,7 @@ class App(Gtk.Application):
         self.win = None
         for long, short, desc in (("toggle", 0, "Open or close Glimmer"), ("show", 0, "Open Glimmer"), ("hide", 0, "Close Glimmer"),
                                   ("version", 0, "Show the version"), ("unbind", 0, "Remove the keyboard shortcut"),
-                                  ("autostart", 0, "Start Glimmer at login"), ("no-autostart", 0, "Do not start Glimmer at login")):
+                                  ("preview", 0, "Show Glimmer for a few seconds (used by MacMint Settings)"), ("autostart", 0, "Start Glimmer at login"), ("no-autostart", 0, "Do not start Glimmer at login")):
             self.add_main_option(long, 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE, desc, None)
         self.add_main_option("bind", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING, "Set the keyboard shortcut, e.g. <Super>space", "ACCEL")
         self.add_main_option("query", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING, "Open with this text typed in", "TEXT")
@@ -259,8 +288,10 @@ class App(Gtk.Application):
                 os.remove(AUTOSTART)
             return 0
         w = self._win()
-        if "hide" in o:
-            w.hide_now()
+        if "preview" in o:
+            w.preview()
+        elif "hide" in o:
+            w._sticky = 0; w.hide_now()
         elif "query" in o:
             w.present_at(o["query"])
         elif "show" in o or "toggle" in o or cl.get_arguments()[1:] == [] and False:
