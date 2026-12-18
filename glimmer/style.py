@@ -49,25 +49,6 @@ def accent():
     return DEFAULT_ACCENT
 
 
-def shadow(cfg):
-    """(size, offset, opacity 0..1) of the window shadow, or None. Follows MacMint's window shadow unless set here."""
-    mode = cfg.get("shadow", "macmint")
-    if mode == "off":
-        return None
-    size, off, op = cfg["shadow_size"], cfg["shadow_offset"], cfg["shadow_opacity"]
-    if mode == "macmint":
-        try:   # while MacMint Settings previews a shadow, that wins
-            live = os.path.expanduser("~/.config/macmint/shadow-live.json")
-            sh = json.load(open(live if os.path.exists(live) else os.path.expanduser("~/.config/macmint/config.json")))
-            sh = sh if os.path.exists(live) else (sh.get("shadow") or {})
-            if sh.get("enabled", True) is False:
-                return None
-            size, off, op = sh.get("size", size), sh.get("offset", off), sh.get("opacity", op)
-        except (OSError, ValueError):
-            pass
-    return max(0, int(size)), max(0, int(off)), max(0, min(100, int(op))) / 100.0
-
-
 def font_family():
     name = Gtk.Settings.get_default().props.gtk_font_name or "Sans 10"
     fam = Pango.FontDescription.from_string(name).get_family() or "Sans"

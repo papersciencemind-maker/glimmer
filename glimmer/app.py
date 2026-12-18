@@ -14,7 +14,7 @@ AUTOSTART = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~
 
 
 class Launcher(Gtk.Window):
-    PAD = 26   # room around the glass for the shadow (recomputed from the shadow setting)
+    PAD = 6   # room for the border
 
     def __init__(self, app):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
@@ -34,7 +34,7 @@ class Launcher(Gtk.Window):
         Gtk.StyleContext.add_provider_for_screen(self.get_screen(), self.prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
 
         self.usage, self.apps, self.files = src.Usage(), src.Apps(), src.Files()
-        self.results = []; self.shadow = None
+        self.results = []
 
         outer = self.outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=self.PAD)
         top = Gtk.Box(spacing=10, margin_start=18, margin_end=18, margin_top=8)
@@ -64,7 +64,7 @@ class Launcher(Gtk.Window):
         self._timer = None; self._shown_at = 0; self._sticky = 0
         # live settings: follow the config files while the window is open (MacMint Settings previews through this)
         self._mons = []
-        for path in (config.PATH, os.path.expanduser("~/.config/macmint/shadow-live.json"), os.path.expanduser("~/.config/macmint/config.json")):
+        for path in (config.PATH, os.path.expanduser("~/.config/macmint/config.json")):
             try:
                 m = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
                 m.connect("changed", lambda *_: GLib.idle_add(self._live_reload)); self._mons.append(m)
@@ -88,8 +88,7 @@ class Launcher(Gtk.Window):
         self.border = None
         if self.cfg["border"] != "none" and self.cfg["border_opacity"] > 0:
             self.border = (self.accent if self.cfg["border"] == "accent" else self.cfg["border_color"], self.cfg["border_opacity"] / 100.0)
-        self.shadow = style.shadow(self.cfg)
-        self.PAD = 16 + (self.shadow[0] * 2 + self.shadow[1] * 2 if self.shadow else 0)
+        self.PAD = 6   # just room for the border
         self.outer.set_margin_top(self.PAD); self.outer.set_margin_bottom(self.PAD)
         self.outer.set_margin_start(self.PAD); self.outer.set_margin_end(self.PAD)
         self.set_size_request(self.cfg["width"] + 2 * self.PAD, -1)
@@ -138,12 +137,6 @@ class Launcher(Gtk.Window):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         wd, ht, p = self.get_allocated_width(), self.get_allocated_height(), self.PAD
         x, y, gw, gh, r = p, p, wd - 2 * p, ht - 2 * p, 22
-        if self.composited and self.shadow:
-            size, off, op = self.shadow
-            n = max(1, size * 2)
-            for i in range(n, 0, -1):   # soft shadow, same size/offset/strength as the window shadow in MacMint
-                style.squircle(cr, x - i, y - i + off * 2, gw + i * 2, gh + i * 2, r + i)
-                cr.set_source_rgba(0, 0, 0, op * 0.5 * (1 - i / (n + 1)) ** 2 / max(1, n * 0.35)); cr.fill()
         style.squircle(cr, x, y, gw, gh, r)
         cr.set_source_rgba(*self.bg_rgb, self.cfg["bg_opacity"] / 100.0 if self.composited else 1)
         cr.fill_preserve()
