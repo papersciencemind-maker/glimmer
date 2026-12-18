@@ -20,7 +20,7 @@ Keys: ↑ ↓ / Tab move · Enter opens · Ctrl+1…9 opens that row · Esc clea
 ```
 glimmer                  # start in the background (add --autostart to start at login)
 glimmer --toggle         # open / close
-glimmer --bind '<Super>space'   # set the shortcut (refuses to take one already in use)
+glimmer --bind "<Super>space"   # set the shortcut (refuses one already in use); glimmer --shortcut shows it
 glimmer --unbind
 glimmer --autostart | --no-autostart
 glimmer --query "text"   # open with text typed in

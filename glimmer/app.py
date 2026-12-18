@@ -264,5 +264,32 @@ class App(Gtk.Application):
         return 0
 
 
+def cli(argv):
+    """Options that only touch settings: handled here so they never leave a background process behind."""
+    args = argv[1:]
+    if "--version" in args:
+        print(f"glimmer {__version__}"); return 0
+    if "--bind" in args:
+        i = args.index("--bind")
+        accel = args[i + 1] if i + 1 < len(args) else config.load()["shortcut"]
+        ok, why = shortcuts.bind(accel)
+        print(f"shortcut {accel} set" if ok else f"shortcut {accel} is already used by: {why}"); return 0 if ok else 1
+    if "--shortcut" in args:
+        b = shortcuts.bound(); print(b[0] if b else ""); return 0
+    if "--unbind" in args:
+        shortcuts.unbind(); print("shortcut removed"); return 0
+    if "--autostart" in args or "--no-autostart" in args:
+        if "--autostart" in args:
+            os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
+            open(AUTOSTART, "w").write("[Desktop Entry]\nType=Application\nName=Glimmer\nExec=glimmer\nIcon=glimmer\nX-GNOME-Autostart-enabled=true\nOnlyShowIn=X-Cinnamon;MATE;XFCE;\n")
+        elif os.path.exists(AUTOSTART):
+            os.remove(AUTOSTART)
+        return 0
+    return None
+
+
 def main():
+    r = cli(sys.argv)
+    if r is not None:
+        return r
     return App().run(sys.argv)
