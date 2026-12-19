@@ -68,6 +68,9 @@ class Launcher(Gtk.Window):
         self.entry.connect("key-press-event", self._key)
         self.entry.connect("activate", lambda *_: self._activate())
         self.list.connect("row-activated", lambda lb, r: self._activate(r))
+        # the selection is painted across the whole row: repaint the whole list when it moves (GTK would only
+        # refresh the text, leaving pieces of the old highlight behind)
+        self.list.connect("row-selected", lambda *_: self.list.queue_draw())
         self.connect("draw", self._draw)
         self.connect("focus-out-event", self._focus_out)
         self._timer = None; self._shown_at = 0; self._sticky = 0
