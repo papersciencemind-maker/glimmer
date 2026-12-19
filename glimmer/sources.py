@@ -1,5 +1,6 @@
 """Where Glimmer's results come from: apps, calculator, windows, files, system actions, web."""
 import ast, json, math, operator, os, re, shutil, subprocess, threading, time
+import urllib.request
 from urllib.parse import quote_plus
 
 import gi
@@ -253,9 +254,41 @@ def system(q):
 
 
 # ------------------------------------------------------------------ web / command
+_fetching = set()
+
+
+def engine_icon(host):
+    """The search engine's own logo: from an installed icon theme, else its site icon (downloaded once and kept)."""
+    parts = host.split(".")
+    name = parts[-2] if len(parts) > 1 else host          # duckduckgo.com, www.google.com, search.brave.com
+    from gi.repository import Gtk
+    if Gtk.IconTheme.get_default().has_icon(name):
+        return name
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "glimmer", f"site-{host}.ico")
+    for path in (f"/usr/share/icons/Papirus/48x48/apps/{name}.svg", cache):
+        if os.path.isfile(path):
+            return Gio.FileIcon.new(Gio.File.new_for_path(path))
+    if host not in _fetching:
+        _fetching.add(host)
+        threading.Thread(target=_fetch_icon, args=(host, cache), daemon=True).start()
+    return "web-browser"
+
+
+def _fetch_icon(host, cache):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"https://{host}/favicon.ico", headers={"User-Agent": "Glimmer"}), timeout=8) as r:
+            data = r.read(500_000)
+        from gi.repository import GdkPixbuf
+        loader = GdkPixbuf.PixbufLoader(); loader.write(data); loader.close()      # only keep a real picture
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        open(cache, "wb").write(data)
+    except Exception:
+        pass                                                                        # offline: try again next start
+
+
 def web(q, engine):
     url = engine.replace("{q}", quote_plus(q))
-    return Result(f"Search the web for “{q}”", url.split("/")[2], "web-browser", "Web", run=lambda: spawn(["xdg-open", url]), score=1, key="web")
+    return Result(f"Search the web for “{q}”", url.split("/")[2], engine_icon(url.split("/")[2]), "Web", run=lambda: spawn(["xdg-open", url]), score=1, key="web")
 
 
 def command(q):
