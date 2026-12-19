@@ -13,6 +13,14 @@ APP_ID = "io.github.glimmer.Glimmer"
 AUTOSTART = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "autostart", "glimmer.desktop")
 
 
+def set_autostart(on):
+    """The user's entry also overrides a system-wide one, so "off" is written down rather than just deleted."""
+    os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
+    open(AUTOSTART, "w").write("[Desktop Entry]\nType=Application\nName=Glimmer\nExec=glimmer\nIcon=glimmer\n"
+                               f"X-GNOME-Autostart-enabled={'true' if on else 'false'}\nHidden={'false' if on else 'true'}\n"
+                               "OnlyShowIn=X-Cinnamon;MATE;XFCE;\n")
+
+
 class Launcher(Gtk.Window):
     PAD = 6   # room for the border
 
@@ -22,7 +30,7 @@ class Launcher(Gtk.Window):
         self.cfg = config.load()
         self.set_decorated(False); self.set_skip_taskbar_hint(True); self.set_skip_pager_hint(True)
         self.set_keep_above(True); self.set_resizable(False); self.set_app_paintable(True)
-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        self.set_type_hint(Gdk.WindowTypeHint.UTILITY)   # a DIALOG loses "skip taskbar" and shows in docks
         self.set_title("Glimmer")
         self.get_style_context().add_class("glimmer")
         vis = self.get_screen().get_rgba_visual()
@@ -281,6 +289,8 @@ class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.win = None
+        self.tray = None
+        self._cfg_mon = None
         for long, short, desc in (("toggle", 0, "Open or close Glimmer"), ("show", 0, "Open Glimmer"), ("hide", 0, "Close Glimmer"),
                                   ("version", 0, "Show the version"), ("unbind", 0, "Remove the keyboard shortcut"),
                                   ("preview", 0, "Show Glimmer for a few seconds (used by MacMint Settings)"), ("autostart", 0, "Start Glimmer at login"), ("no-autostart", 0, "Do not start Glimmer at login")):
@@ -291,6 +301,37 @@ class App(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         self.hold()
+        try:
+            shortcuts.heal()
+        except GLib.Error:
+            pass
+        self._sync_tray()
+        os.makedirs(os.path.dirname(config.PATH), exist_ok=True)
+        self._cfg_mon = Gio.File.new_for_path(config.PATH).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        self._cfg_mon.connect("changed", lambda *_: self._sync_tray())
+
+    def _sync_tray(self):
+        """A menu-bar icon that shows Glimmer is running (config "tray")."""
+        want = config.load()["tray"]
+        if self.tray is None:
+            if not want:
+                return
+            try:
+                gi.require_version("XApp", "1.0")
+                from gi.repository import XApp
+            except (ImportError, ValueError):
+                return
+            self.tray = XApp.StatusIcon()
+            self.tray.set_name("glimmer")
+            self.tray.set_icon_name("system-search-symbolic")
+            self.tray.set_tooltip_text("Glimmer Search")
+            self.tray.connect("activate", lambda *_: self._win().present_at())
+            menu = Gtk.Menu()
+            for text, cb in (("Open Glimmer", lambda *_: self._win().present_at()), ("Quit Glimmer", lambda *_: self.quit())):
+                item = Gtk.MenuItem(label=text); item.connect("activate", cb); menu.append(item)
+            menu.show_all()
+            self.tray.set_secondary_menu(menu)
+        self.tray.set_visible(want)
 
     def _win(self):
         if self.win is None:
@@ -308,11 +349,7 @@ class App(Gtk.Application):
         if "unbind" in o:
             shortcuts.unbind(); cl.print_literal("shortcut removed\n"); return 0
         if "autostart" in o or "no-autostart" in o:
-            if "autostart" in o:
-                os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
-                open(AUTOSTART, "w").write("[Desktop Entry]\nType=Application\nName=Glimmer\nExec=glimmer\nIcon=glimmer\nX-GNOME-Autostart-enabled=true\nOnlyShowIn=X-Cinnamon;MATE;XFCE;\n")
-            elif os.path.exists(AUTOSTART):
-                os.remove(AUTOSTART)
+            set_autostart("autostart" in o)
             return 0
         w = self._win()
         if "preview" in o:
@@ -345,11 +382,7 @@ def cli(argv):
     if "--unbind" in args:
         shortcuts.unbind(); print("shortcut removed"); return 0
     if "--autostart" in args or "--no-autostart" in args:
-        if "--autostart" in args:
-            os.makedirs(os.path.dirname(AUTOSTART), exist_ok=True)
-            open(AUTOSTART, "w").write("[Desktop Entry]\nType=Application\nName=Glimmer\nExec=glimmer\nIcon=glimmer\nX-GNOME-Autostart-enabled=true\nOnlyShowIn=X-Cinnamon;MATE;XFCE;\n")
-        elif os.path.exists(AUTOSTART):
-            os.remove(AUTOSTART)
+        set_autostart("--autostart" in args)
         return 0
     return None
 

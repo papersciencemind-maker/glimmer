@@ -1,4 +1,6 @@
 """One ordinary Cinnamon custom shortcut that runs `glimmer --toggle` (editable in System Settings > Keyboard)."""
+import re
+
 import gi
 from gi.repository import Gio
 
@@ -43,16 +45,46 @@ def conflicts(accel):
     return out
 
 
+MODS = {"Super_L": "Super", "Super_R": "Super", "Alt_L": "Alt", "Alt_R": "Alt",
+        "Control_L": "Primary", "Control_R": "Primary", "Shift_L": "Shift", "Shift_R": "Shift"}
+KEYS = {"Super": "Super_L", "Alt": "Alt_L", "Primary": "Control_L", "Control": "Control_L", "Shift": "Shift_L"}
+
+
+def variants(accel):
+    """A shortcut made of two modifiers only (Alt+Super) is bound both ways round: Cinnamon sees which key went
+    down last, and people press them in either order."""
+    m = re.fullmatch(r"<(\w+)>(\w+)", accel)
+    if m and m.group(2) in MODS and m.group(1) in KEYS:
+        other = f"<{MODS[m.group(2)]}>{KEYS[m.group(1)]}"
+        if other != accel:
+            return [accel, other]
+    return [accel]
+
+
+def heal():
+    """Add the other order to a modifier-only shortcut set by an older version."""
+    cur = bound()
+    if len(cur) == 1 and len(variants(cur[0])) == 2 and not conflicts(variants(cur[0])[1]):
+        _custom().set_strv("binding", variants(cur[0]))
+        cl = Gio.Settings.new(BASE)
+        ids = list(cl.get_strv("custom-list"))
+        cl.set_strv("custom-list", [x for x in ids if x != ID]); cl.set_strv("custom-list", ids)   # make Cinnamon read it
+        Gio.Settings.sync()
+
+
 def bind(accel):
-    bad = conflicts(accel)
+    keys = variants(accel)
+    bad = [b for k in keys for b in conflicts(k)]
     if bad:
         return False, ", ".join(bad)
     c = _custom()
-    c.set_string("name", "Glimmer"); c.set_string("command", "glimmer --toggle"); c.set_strv("binding", [accel])
+    c.set_string("name", "Glimmer"); c.set_string("command", "glimmer --toggle"); c.set_strv("binding", keys)
     cl = Gio.Settings.new(BASE)
     cur = list(cl.get_strv("custom-list"))
-    if ID not in cur:
-        cl.set_strv("custom-list", cur + [ID])
+    # take it out and put it back: Cinnamon re-reads a shortcut only when the list changes
+    cl.set_strv("custom-list", [x for x in cur if x != ID])
+    Gio.Settings.sync()
+    cl.set_strv("custom-list", [x for x in cur if x != ID] + [ID])
     Gio.Settings.sync()
     return True, ""
 

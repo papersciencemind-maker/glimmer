@@ -4,7 +4,7 @@ PATH = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.con
 DEFAULTS = {"files": True, "windows": True, "system": True, "web": True, "calc": True, "max_results": 8,
             "engine": "https://duckduckgo.com/?q={q}", "shortcut": "<Super>space", "width": 680,
             "background": "white", "bg_color": "#ffffff", "bg_opacity": 97, "border": "accent", "border_color": "#0a84ff", "border_opacity": 60,
-            "exclude_ext": "log tmp pyc o bak swp"}
+            "exclude_ext": "log tmp pyc o bak swp", "tray": True}
 
 
 def load():
