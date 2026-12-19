@@ -66,8 +66,9 @@ window.glimmer {{ background: transparent; }}
                  caret-color: {acc}; }}
 .glimmer entry selection {{ background: {acc}; color: #fff; }}
 .glimmer list, .glimmer scrolledwindow, .glimmer viewport {{ background: transparent; }}
-.glimmer row {{ background: transparent; border-radius: 10px; padding: 7px 10px; margin: 1px 8px; }}
-.glimmer row:selected {{ background: {acc}; }}
+/* the selection is painted by the app (squircle, clear of the frame), so the row keeps no background of its own */
+.glimmer row {{ padding: 8px 22px; margin: 0; }}
+.glimmer row, .glimmer row:hover, .glimmer row:selected, .glimmer row:focus {{ background: transparent; border: none; box-shadow: none; outline: none; }}
 .glimmer row:selected * {{ color: #ffffff; }}
 .glimmer .title {{ font-size: 15px; font-weight: 500; }}
 .glimmer .sub {{ font-size: 12px; color: {dim}; }}

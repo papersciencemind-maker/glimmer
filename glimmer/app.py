@@ -55,6 +55,7 @@ class Launcher(Gtk.Window):
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, activate_on_single_click=True)
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True)
         self.scroll.add(self.list)
+        self.list.set_margin_bottom(8)   # keep the selection clear of the rounded bottom edge
         self.empty = Gtk.Label(label="No results", xalign=0)
         self.empty.get_style_context().add_class("empty")
         outer.pack_start(top, False, False, 0); outer.pack_start(self.sep, False, False, 0)
@@ -141,6 +142,17 @@ class Launcher(Gtk.Window):
             self.present_at("fi")
         GLib.timeout_add(8200, lambda: (self.hide() if self._sticky and GLib.get_monotonic_time() >= self._sticky else None, False)[1])
 
+    def _draw_row(self, row, cr):
+        if row.is_selected():
+            h = self.accent.lstrip("#")
+            style.squircle(cr, 10, 1, row.get_allocated_width() - 20, row.get_allocated_height() - 2, 12)
+            try:
+                cr.set_source_rgb(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+            except ValueError:
+                cr.set_source_rgb(0.04, 0.52, 1)
+            cr.fill()
+        return False
+
     def _draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         wd, ht, p = self.get_allocated_width(), self.get_allocated_height(), self.PAD
@@ -217,6 +229,7 @@ class Launcher(Gtk.Window):
             self.list.remove(r)
         for i, r in enumerate(res):
             row = Gtk.ListBoxRow(); row.res = r
+            row.connect("draw", self._draw_row)
             b = Gtk.Box(spacing=12)
             ic = Gtk.Image(); ic.set_pixel_size(32)
             if isinstance(r.icon, str):
