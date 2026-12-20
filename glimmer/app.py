@@ -230,7 +230,7 @@ class Launcher(Gtk.Window):
         self.results = res
         for r in self.list.get_children():
             self.list.remove(r)
-        fn = "Fn " if config.needs_fn(self.cfg) else ""
+        fn = "Fn " if self.cfg["fn_keys"] == "fn" else ""
         for i, r in enumerate(res):
             row = Gtk.ListBoxRow(); row.res = r
             row.connect("draw", self._draw_row)
