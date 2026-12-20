@@ -74,6 +74,8 @@ window.glimmer {{ background: transparent; }}
 .glimmer .sub {{ font-size: 12px; color: {dim}; }}
 .glimmer row:selected .sub, .glimmer row:selected .kind {{ color: rgba(255,255,255,0.75); }}
 .glimmer .kind {{ font-size: 12px; color: {dim}; }}
+.glimmer .keycap {{ font-size: 11px; color: {dim}; background: {sel}; border-radius: 6px; padding: 2px 6px; }}
+.glimmer row:selected .keycap {{ color: #ffffff; background: rgba(255,255,255,0.22); }}
 .glimmer separator {{ background: {sep}; min-height: 1px; }}
 .glimmer .empty {{ font-size: 14px; color: {dim}; padding: 18px; }}
 """

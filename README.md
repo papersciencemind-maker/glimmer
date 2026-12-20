@@ -8,13 +8,14 @@ Press the shortcut (default **Super+Space**), type, press Enter.
 |---|---|
 | `fire` | apps, ranked by how well they match and how often you use them |
 | `2+3*4`, `sqrt(16)`, `15% of 200` | a calculator; Enter copies the answer |
+| `10 km`, `5 cm to inch`, `100 f`, `60 km/h sang mph` | unit conversion (length, weight, temperature, volume, speed, area, data, time…); Enter copies the number |
 | `sleep`, `lock`, `dark` | system actions (Lock, Sleep, Log Out, Restart, Shut Down, Dark Mode) |
 | a window's name | switch to that window (needs `wmctrl`) |
 | a file or folder name | files under your home folder (depth 5, no hidden folders) |
 | `> command` | run a shell command in a terminal |
 | anything else | search the web (DuckDuckGo by default) |
 
-Keys: ↑ ↓ / Tab move · Enter opens · Ctrl+1…9 opens that row · Esc clears, then closes.
+Keys: ↑ ↓ / Tab move · Enter opens · F1…F12 (shown on each row; hold Fn if your laptop needs it) or Ctrl+1…9 opens that row · Esc clears, then closes.
 
 ## Use
 ```
@@ -25,7 +26,7 @@ glimmer --unbind
 glimmer --autostart | --no-autostart
 glimmer --query "text"   # open with text typed in
 ```
-Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
+Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `fn_keys` = `auto`|`fn`|`plain` (whether the hints read "Fn F1"), `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
 Everything stays on your machine; the only network use is the web search you choose to run.
 
 MIT licence.

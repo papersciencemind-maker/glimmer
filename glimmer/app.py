@@ -214,7 +214,7 @@ class Launcher(Gtk.Window):
             res = [c] if c else []
         elif q:
             if self.cfg["calc"]:
-                c = src.calc(raw)
+                c = src.calc(raw) or src.convert(raw)
                 if c: res.append(c)
             res += self.apps.search(q, self.usage)
             if self.cfg["system"]: res += src.system(q)
@@ -230,6 +230,7 @@ class Launcher(Gtk.Window):
         self.results = res
         for r in self.list.get_children():
             self.list.remove(r)
+        fn = "Fn " if config.needs_fn(self.cfg) else ""
         for i, r in enumerate(res):
             row = Gtk.ListBoxRow(); row.res = r
             row.connect("draw", self._draw_row)
@@ -246,8 +247,12 @@ class Launcher(Gtk.Window):
             if r.subtitle:
                 s = Gtk.Label(label=r.subtitle, xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE); s.get_style_context().add_class("sub")
                 v.pack_start(s, False, False, 0)
-            k = Gtk.Label(label=("⌘%d" % (i + 1) if i < 9 else "") if False else r.kind); k.get_style_context().add_class("kind")
-            b.pack_start(ic, False, False, 0); b.pack_start(v, True, True, 0); b.pack_end(k, False, False, 0)
+            k = Gtk.Label(label=r.kind); k.get_style_context().add_class("kind")
+            b.pack_start(ic, False, False, 0); b.pack_start(v, True, True, 0)
+            if i < 12:
+                cap = Gtk.Label(label=f"{fn}F{i + 1}", width_chars=6 if fn else 3, valign=Gtk.Align.CENTER)
+                cap.get_style_context().add_class("keycap"); b.pack_end(cap, False, False, 0)
+            b.pack_end(k, False, False, 0)
             row.add(b); self.list.add(row)
         has = bool(res)
         self.sep.set_visible(has or bool(self.entry.get_text().strip()))
@@ -280,8 +285,10 @@ class Launcher(Gtk.Window):
             self._move(1); return True
         if k in (Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab) or (ctrl and k == Gdk.KEY_p):
             self._move(-1); return True
-        if ctrl and Gdk.KEY_1 <= k <= Gdk.KEY_9:
-            rows = self.list.get_children(); i = k - Gdk.KEY_1
+        held = ev.state & (Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.MOD4_MASK)
+        fkey = Gdk.KEY_F1 <= k <= Gdk.KEY_F12 and not (ctrl or held)
+        if fkey or (ctrl and Gdk.KEY_1 <= k <= Gdk.KEY_9):
+            rows = self.list.get_children(); i = k - (Gdk.KEY_F1 if fkey else Gdk.KEY_1)
             if i < len(rows):
                 self._activate(rows[i]); return True
         return False

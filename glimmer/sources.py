@@ -7,6 +7,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib
 
+from . import units
+
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "glimmer")
 USAGE = os.path.join(DATA, "usage.json")
 
@@ -150,6 +152,14 @@ def calc(q):
         v = round(v, 10); v = int(v) if v == int(v) and abs(v) < 1e15 else v
     s = str(v)
     return Result(s, q.strip() + " =", "accessories-calculator", "Calculator", score=200, key="calc", copy=s)
+
+
+def convert(q):
+    r = units.convert(q)
+    if not r:
+        return None
+    value, unit, source = r
+    return Result(f"{value} {unit}", source + " =", "accessories-calculator", "Convert", score=200, key="calc", copy=value)
 
 
 # ------------------------------------------------------------------ windows
