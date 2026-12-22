@@ -55,27 +55,29 @@ def font_family():
     return fam.split(",")[0].strip()
 
 
-def css(dark, acc):
+def css(dark, acc, scale=100):
+    k = scale / 100.0
+    px = lambda n: f"{round(n * k)}px"
     fg, dim = ("#f5f5f7", "rgba(245,245,247,0.55)") if dark else ("#1d1d1f", "rgba(29,29,31,0.55)")
     sel = "rgba(255,255,255,0.12)" if dark else "rgba(0,0,0,0.08)"
     sep = "rgba(255,255,255,0.10)" if dark else "rgba(0,0,0,0.09)"
     return f"""
 window.glimmer {{ background: transparent; }}
 .glimmer * {{ color: {fg}; font-family: "{font_family()}", "Inter", sans-serif; }}
-.glimmer entry {{ background: transparent; border: none; box-shadow: none; outline: none; font-size: 24px; padding: 6px 4px; min-height: 40px;
+.glimmer entry {{ background: transparent; border: none; box-shadow: none; outline: none; font-size: {px(24)}; padding: {px(6)} {px(4)}; min-height: {px(40)};
                  caret-color: {acc}; }}
 .glimmer entry selection {{ background: {acc}; color: #fff; }}
 .glimmer list, .glimmer scrolledwindow, .glimmer viewport {{ background: transparent; }}
 /* the selection is painted by the app (squircle, clear of the frame), so the row keeps no background of its own */
-.glimmer row {{ padding: 8px 22px; margin: 0; }}
+.glimmer row {{ padding: {px(8)} {px(22)}; margin: 0; }}
 .glimmer row, .glimmer row:hover, .glimmer row:selected, .glimmer row:focus {{ background: transparent; border: none; box-shadow: none; outline: none; }}
 .glimmer row:selected * {{ color: #ffffff; }}
-.glimmer .title {{ font-size: 15px; font-weight: 500; }}
-.glimmer .sub {{ font-size: 12px; color: {dim}; }}
+.glimmer .title {{ font-size: {px(15)}; font-weight: 500; }}
+.glimmer .sub {{ font-size: {px(12)}; color: {dim}; }}
 .glimmer row:selected .sub, .glimmer row:selected .kind {{ color: rgba(255,255,255,0.75); }}
-.glimmer .kind {{ font-size: 12px; color: {dim}; }}
-.glimmer .keycap {{ font-size: 11px; color: {dim}; background: {sel}; border-radius: 6px; padding: 2px 6px; }}
+.glimmer .kind {{ font-size: {px(12)}; color: {dim}; }}
+.glimmer .keycap {{ font-size: {px(11)}; color: {dim}; background: {sel}; border-radius: 6px; padding: 2px 6px; }}
 .glimmer row:selected .keycap {{ color: #ffffff; background: rgba(255,255,255,0.22); }}
 .glimmer separator {{ background: {sep}; min-height: 1px; }}
-.glimmer .empty {{ font-size: 14px; color: {dim}; padding: 18px; }}
+.glimmer .empty {{ font-size: {px(14)}; color: {dim}; padding: {px(18)}; }}
 """

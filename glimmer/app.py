@@ -47,7 +47,7 @@ class Launcher(Gtk.Window):
         outer = self.outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=self.PAD)
         top = Gtk.Box(spacing=10, margin_start=18, margin_end=18, margin_top=8)
         self.glass = Gtk.Image.new_from_icon_name("system-search-symbolic", Gtk.IconSize.LARGE_TOOLBAR)
-        self.glass.set_pixel_size(26); self.glass.set_opacity(0.55)
+        self.glass.set_pixel_size(round(26 * self.cfg["scale"] / 100)); self.glass.set_opacity(0.55)
         self.entry = Gtk.Entry(hexpand=True, placeholder_text="Glimmer Search")
         self.entry.set_width_chars(34); self.entry.set_has_frame(False)
         top.pack_start(self.glass, False, False, 0); top.pack_start(self.entry, True, True, 0)
@@ -104,7 +104,8 @@ class Launcher(Gtk.Window):
         self.outer.set_margin_top(self.PAD); self.outer.set_margin_bottom(self.PAD)
         self.outer.set_margin_start(self.PAD); self.outer.set_margin_end(self.PAD)
         self.set_size_request(self.cfg["width"] + 2 * self.PAD, -1)
-        self.prov.load_from_data(style.css(self.dark, self.accent).encode())
+        self.prov.load_from_data(style.css(self.dark, self.accent, self.cfg["scale"]).encode())
+        self.glass.set_pixel_size(round(26 * self.cfg["scale"] / 100))
 
     def _live_reload(self):
         self.cfg = config.load(); self.restyle()
@@ -235,12 +236,12 @@ class Launcher(Gtk.Window):
             row = Gtk.ListBoxRow(); row.res = r
             row.connect("draw", self._draw_row)
             b = Gtk.Box(spacing=12)
-            ic = Gtk.Image(); ic.set_pixel_size(32)
+            ic = Gtk.Image(); ic.set_pixel_size(round(32 * self.cfg["scale"] / 100))
             if isinstance(r.icon, str):
                 ic.set_from_icon_name(r.icon, Gtk.IconSize.DIALOG)
             else:
                 ic.set_from_gicon(r.icon, Gtk.IconSize.DIALOG)
-            ic.set_pixel_size(32)
+            ic.set_pixel_size(round(32 * self.cfg["scale"] / 100))
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
             t = Gtk.Label(label=r.title, xalign=0, ellipsize=Pango.EllipsizeMode.END); t.get_style_context().add_class("title")
             v.pack_start(t, False, False, 0)
