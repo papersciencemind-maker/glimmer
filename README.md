@@ -26,7 +26,7 @@ glimmer --unbind
 glimmer --autostart | --no-autostart
 glimmer --query "text"   # open with text typed in
 ```
-Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `scale` (80–160, size of the search bar text, icons and rows in %), `fn_keys` = `plain`|`fn` (hints read "F1" or "Fn F1"), `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
+Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `top` (8–50, % of the screen height from the top where the bar opens, default 28), `scale` (80–160, size of the search bar text, icons and rows in %), `fn_keys` = `plain`|`fn` (hints read "F1" or "Fn F1"), `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
 Everything stays on your machine; the only network use is the web search you choose to run.
 
 MIT licence.

@@ -4,7 +4,7 @@ PATH = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.con
 DEFAULTS = {"files": True, "windows": True, "system": True, "web": True, "calc": True, "max_results": 8,
             "engine": "https://duckduckgo.com/?q={q}", "shortcut": "<Super>space", "width": 680,
             "background": "white", "bg_color": "#ffffff", "bg_opacity": 97, "border": "accent", "border_color": "#0a84ff", "border_opacity": 60,
-            "exclude_ext": "log tmp pyc o bak swp", "tray": True, "fn_keys": "plain", "scale": 100}
+            "exclude_ext": "log tmp pyc o bak swp", "tray": True, "fn_keys": "plain", "scale": 100, "top": 28}
 
 
 def load():
@@ -24,6 +24,10 @@ def load():
     c["bg_opacity"] = max(10, min(100, int(c["bg_opacity"])))
     c["border_opacity"] = max(0, min(100, int(c["border_opacity"])))
     c["max_results"] = max(3, min(12, int(c["max_results"])))
+    try:
+        c["top"] = max(8, min(50, int(c["top"])))   # where the bar opens: % of the screen height from the top
+    except (TypeError, ValueError):
+        c["top"] = 28
     try:
         c["scale"] = max(80, min(160, int(c["scale"])))   # size of the search bar text, icons and rows, in percent
     except (TypeError, ValueError):

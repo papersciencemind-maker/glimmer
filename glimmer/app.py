@@ -136,7 +136,7 @@ class Launcher(Gtk.Window):
         seat = disp.get_default_seat(); _, x, y = seat.get_pointer().get_position()
         mon = disp.get_monitor_at_point(x, y).get_workarea()
         w = self.cfg["width"] + 2 * self.PAD
-        self._pos = (mon.x + (mon.width - w) // 2, mon.y + int(mon.height * 0.16) - self.PAD)
+        self._pos = (mon.x + (mon.width - w) // 2, mon.y + int(mon.height * self.cfg["top"] / 100) - self.PAD)
         self.move(*self._pos)
 
     def preview(self):
