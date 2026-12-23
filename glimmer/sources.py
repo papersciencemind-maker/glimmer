@@ -1,5 +1,5 @@
 """Where Glimmer's results come from: apps, calculator, windows, files, system actions, web."""
-import ast, json, math, operator, os, re, shutil, subprocess, threading, time
+import ast, difflib, json, math, operator, os, re, shutil, subprocess, threading, time
 import urllib.request
 from urllib.parse import quote_plus
 
@@ -73,6 +73,53 @@ def match_score(q, text):
     return 0
 
 
+# ------------------------------------------------------------------ typos and related words
+def fuzzy(q, word):
+    """0..1: how close a (possibly mistyped) query is to a word, or to the start of it."""
+    if len(q) < 4 or not word or q[0] != word[0]:      # typos rarely hit the first letter; this keeps noise out
+        return 0
+    need = 0.75 if len(q) == 4 else 0.8
+    best = 0
+    for t in {word, word[:len(q)], word[:len(q) + 1]}:
+        sm = difflib.SequenceMatcher(None, q, t)
+        if sm.real_quick_ratio() >= need and sm.quick_ratio() >= need:
+            best = max(best, sm.ratio())
+    return best if best >= need else 0
+
+
+# what you might type for what you want -> the desktop-entry categories of such apps
+CONCEPTS = [
+    ("image images photo photos picture pictures pic pics photograph draw drawing paint anh hinh ảnh hình",
+     {"graphics", "photography", "rastergraphics", "vectorgraphics", "2dgraphics", "3dgraphics", "imageprocessing", "scanning", "ocr"}),
+    ("music song songs audio sound mp3 nhac nhạc", {"audio", "music", "midi", "mixer", "audiovideoediting", "player"}),
+    ("video videos movie movies film phim stream", {"video", "tv", "videoconference", "player"}),
+    ("browser web internet website mang", {"webbrowser", "network"}),
+    ("mail email gmail", {"email"}),
+    ("chat message messenger messaging irc", {"instantmessaging", "chat", "ircclient", "videoconference"}),
+    ("text editor notepad notes note write writing", {"texteditor"}),
+    ("code coding develop developer programming ide debug", {"development", "ide", "debugger", "texteditor"}),
+    ("document documents office word excel spreadsheet presentation slides pdf", {"office", "wordprocessor", "spreadsheet", "presentation", "viewer"}),
+    ("game games play", {"game"}),
+    ("settings setting config preferences system", {"settings", "system", "desktopsettings", "hardwaresettings"}),
+    ("monitor disk task performance", {"monitor", "filesystem", "system"}),
+    ("file files folder explorer manager", {"filemanager", "filesystem"}),
+    ("terminal console shell cmd command", {"terminalemulator"}),
+    ("download torrent", {"filetransfer", "p2p"}),
+    ("screenshot capture record recorder", {"screencapture", "recorder"}),
+    ("calculator calc math", {"calculator"}),
+]
+CONCEPTS = [(k.split(), c) for k, c in CONCEPTS]
+
+
+def concept_cats(q):
+    out = set()
+    for keys, cats in CONCEPTS:
+        for k in keys:
+            if (len(q) >= 3 and k.startswith(q)) or q == k or fuzzy(q, k):
+                out |= cats; break
+    return out
+
+
 # ------------------------------------------------------------------ apps
 class Apps:
     def __init__(self):
@@ -88,18 +135,31 @@ class Apps:
         out = []
         for a in Gio.AppInfo.get_all():
             if not a.should_show():
-                continue
+                # GNOME Terminal is marked "GNOME only" but works (and is in the menu) on Cinnamon: keep terminals
+                if not (isinstance(a, Gio.DesktopAppInfo) and not a.get_nodisplay() and "TerminalEmulator" in (a.get_categories() or "")):
+                    continue
             kw = " ".join(a.get_keywords() or []) if hasattr(a, "get_keywords") else ""
             gen = a.get_generic_name() if hasattr(a, "get_generic_name") else ""
-            out.append((a, a.get_display_name() or "", (gen or "") + " " + kw, (a.get_executable() or "")))
+            cats = set((a.get_categories() or "").lower().strip(";").split(";")) if isinstance(a, Gio.DesktopAppInfo) else set()
+            desc = set(re.findall(r"[^\W_]{3,}", ((a.get_description() or "") + " " + (gen or "") + " " + kw).lower()))
+            out.append((a, a.get_display_name() or "", (gen or "") + " " + kw, (a.get_executable() or ""), cats, desc))
         self.apps = out
 
     def search(self, q, usage):
         res = []
-        for a, name, extra, exe in self.apps:
+        want = concept_cats(q)
+        for a, name, extra, exe, cats, desc in self.apps:
             s = match_score(q, name)
             if not s:
                 s = max(match_score(q, extra) * 0.5, match_score(q, os.path.basename(exe)) * 0.6)
+            if not s and len(q) >= 3 and q in desc:
+                s = 32                                        # mentioned in its description
+            if not s and want & cats:
+                s = 30                                        # the kind of app you describe (image -> viewers, editors)
+            if s < 30:                                        # a typo: "firefx", "calulator", "terminl"
+                words = re.findall(r"[^\W_]+", name.lower()) + [os.path.basename(exe).lower()]
+                f = max((fuzzy(q, w) for w in words), default=0)
+                s = max(s, 20 + 40 * f if f else 0)
             if not s:
                 continue
             key = "app:" + (a.get_id() or name)

@@ -12,6 +12,7 @@ Press the shortcut (default **Super+Space**), type, press Enter.
 | `sleep`, `lock`, `dark` | system actions (Lock, Sleep, Log Out, Restart, Shut Down, Dark Mode) |
 | a window's name | switch to that window (needs `wmctrl`) |
 | a file or folder name | files under your home folder (depth 5, no hidden folders) |
+| a mistyped or related word | `firefx` finds Firefox; `image` also lists photo viewers and editors, `music` players, `browser` browsers… (matched on typos, app descriptions and app categories) |
 | `> command` | run a shell command in a terminal |
 | `yt cats`, `fb name`, `gh repo`… | a keyword, a space, then the text: searches that site directly (YouTube, Facebook, Google `g`, Maps `gm`, Wikipedia `wiki`, GitHub `gh`, Stack Overflow `so`, X `x`, Instagram `ig`, TikTok `tt`, Reddit `rd`, LinkedIn `li`, Amazon `az`, Shopee `sp`, Spotify `mp`, Translate `tr`…) |
 | anything else | search the web (DuckDuckGo by default) |

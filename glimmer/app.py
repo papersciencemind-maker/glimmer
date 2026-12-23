@@ -48,7 +48,7 @@ class Launcher(Gtk.Window):
         top = Gtk.Box(spacing=10, margin_start=18, margin_end=18, margin_top=8)
         self.glass = Gtk.Image.new_from_icon_name("system-search-symbolic", Gtk.IconSize.LARGE_TOOLBAR)
         self.glass.set_pixel_size(round(26 * self.cfg["scale"] / 100)); self.glass.set_opacity(0.55)
-        self.entry = Gtk.Entry(hexpand=True, placeholder_text="Glimmer Search")
+        self.entry = Gtk.Entry(hexpand=True)   # no placeholder: GTK shows it as the entry loses focus, which flashed as the bar closed
         self.entry.set_width_chars(34); self.entry.set_has_frame(False)
         top.pack_start(self.glass, False, False, 0); top.pack_start(self.entry, True, True, 0)
         self.sep = Gtk.Separator(margin_top=6, margin_bottom=6)
@@ -66,6 +66,7 @@ class Launcher(Gtk.Window):
 
         self.entry.connect("changed", lambda *_: self._queue())
         self.entry.connect("key-press-event", self._key)
+        self.connect("key-press-event", self._key)   # Esc also works when the entry has not got the keyboard focus
         self.entry.connect("activate", lambda *_: self._activate())
         self.list.connect("row-activated", lambda lb, r: self._activate(r))
         # the selection is painted across the whole row: repaint the whole list when it moves (GTK would only
@@ -188,6 +189,15 @@ class Launcher(Gtk.Window):
         self._shown_at = GLib.get_monotonic_time()
         self.present_with_time(Gdk.CURRENT_TIME)
         self.entry.grab_focus(); self.entry.select_region(0, -1)
+        GLib.timeout_add(250, self._ensure_focus, 0)
+
+    def _ensure_focus(self, tries):
+        """Opened from the menu-bar icon the window manager may give the focus elsewhere (the icon's click is still
+        in flight): ask again, otherwise Esc and a click outside would never reach us."""
+        if self.get_visible() and not self.is_active() and tries < 4:
+            self.present_with_time(Gdk.CURRENT_TIME); self.entry.grab_focus()
+            GLib.timeout_add(250, self._ensure_focus, tries + 1)
+        return False
 
     def hide_now(self):
         self.hide()
@@ -351,7 +361,7 @@ class App(Gtk.Application):
             self.tray.set_name("glimmer")
             self.tray.set_icon_name("system-search-symbolic")
             self.tray.set_tooltip_text("Glimmer Search")
-            self.tray.connect("activate", lambda *_: self._win().present_at())
+            self.tray.connect("activate", lambda *_: GLib.timeout_add(120, lambda: (self._win().present_at(), False)[1]))
             menu = Gtk.Menu()
             for text, cb in (("Open Glimmer", lambda *_: self._win().present_at()), ("Quit Glimmer", lambda *_: self.quit())):
                 item = Gtk.MenuItem(label=text); item.connect("activate", cb); menu.append(item)
