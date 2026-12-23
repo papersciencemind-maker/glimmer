@@ -214,6 +214,8 @@ class Launcher(Gtk.Window):
             c = src.command(raw)
             res = [c] if c else []
         elif q:
+            b = src.bang(raw, self.cfg["bangs"])
+            if b: res.append(b)
             if self.cfg["calc"]:
                 c = src.calc(raw) or src.convert(raw)
                 if c: res.append(c)
@@ -222,8 +224,8 @@ class Launcher(Gtk.Window):
             if self.cfg["windows"]: res += src.windows(q)
             if self.cfg["files"]: res += self.files.search(q)
             res.sort(key=lambda r: -r.score)
-            if self.cfg["web"]:
-                res.append(src.web(raw.strip(), self.cfg["engine"]))
+            if self.cfg["web"]:   # always keep the last row for the web search, however many apps match
+                res = res[: self.cfg["max_results"] - 1] + [src.web(raw.strip(), self.cfg["engine"])]
         self._update(res[: self.cfg["max_results"]])
         return False
 

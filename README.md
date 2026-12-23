@@ -13,6 +13,7 @@ Press the shortcut (default **Super+Space**), type, press Enter.
 | a window's name | switch to that window (needs `wmctrl`) |
 | a file or folder name | files under your home folder (depth 5, no hidden folders) |
 | `> command` | run a shell command in a terminal |
+| `yt cats`, `fb name`, `gh repo`… | a keyword, a space, then the text: searches that site directly (YouTube, Facebook, Google `g`, Maps `gm`, Wikipedia `wiki`, GitHub `gh`, Stack Overflow `so`, X `x`, Instagram `ig`, TikTok `tt`, Reddit `rd`, LinkedIn `li`, Amazon `az`, Shopee `sp`, Spotify `mp`, Translate `tr`…) |
 | anything else | search the web (DuckDuckGo by default) |
 
 Keys: ↑ ↓ / Tab move · Enter opens · F1…F12 (shown on each row; hold Fn if your laptop needs it) or Ctrl+1…9 opens that row · Esc clears, then closes.
@@ -26,7 +27,7 @@ glimmer --unbind
 glimmer --autostart | --no-autostart
 glimmer --query "text"   # open with text typed in
 ```
-Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `width`, `top` (8–50, % of the screen height from the top where the bar opens, default 28), `scale` (80–160, size of the search bar text, icons and rows in %), `fn_keys` = `plain`|`fn` (hints read "F1" or "Fn F1"), `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
+Settings live in `~/.config/glimmer/config.json` (`files`, `windows`, `system`, `web`, `calc`, `max_results`, `engine`, `bangs` (your own keywords: `{"nf": ["Netflix", "https://www.netflix.com/search?q={q}"]}`; set one to `null` to remove it), `width`, `top` (8–50, % of the screen height from the top where the bar opens, default 28), `scale` (80–160, size of the search bar text, icons and rows in %), `fn_keys` = `plain`|`fn` (hints read "F1" or "Fn F1"), `background` = `white`|`system`|`dark`|`custom` with `bg_color`/`bg_opacity`, `border` = `accent`|`custom`|`none` with `border_color`/`border_opacity`, `exclude_ext`). With MacMint installed, change them in MacMint Settings → Features → Glimmer (arrow).
 Everything stays on your machine; the only network use is the web search you choose to run.
 
 MIT licence.

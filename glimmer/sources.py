@@ -298,7 +298,23 @@ def _fetch_icon(host, cache):
 
 def web(q, engine):
     url = engine.replace("{q}", quote_plus(q))
-    return Result(f"Search the web for “{q}”", url.split("/")[2], engine_icon(url.split("/")[2]), "Web", run=lambda: spawn(["xdg-open", url]), score=1, key="web")
+    host = url.split("/")[2]
+    name = {"duckduckgo": "DuckDuckGo", "google": "Google", "bing": "Bing", "brave": "Brave"}.get(host.split(".")[-2], host)
+    return Result(f"Search {name} for “{q}”", host, engine_icon(url.split("/")[2]), "Web", run=lambda: spawn(["xdg-open", url]), score=1, key="web")
+
+
+def bang(raw, bangs):
+    """"yt cats": a keyword, a space, then the text: search that site directly."""
+    key, _, rest = raw.lstrip().partition(" ")
+    rest = rest.strip()
+    site = bangs.get(key.lower())
+    if not site or not rest:
+        return None
+    name, tpl = site
+    url = tpl.replace("{q}", quote_plus(rest))
+    host = url.split("/")[2]
+    return Result(f"Search {name} for “{rest}”", host, engine_icon(host), "Web", run=lambda: spawn(["xdg-open", url]),
+                  score=250, key="bang:" + key.lower())
 
 
 def command(q):
